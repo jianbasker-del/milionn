@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Million Dollar Homepage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --yellow: #f5c800;
+    --red: #e63c2f;
+    --blue: #1a5cff;
+    --gray: #1a1a1a;
+    --border: 2px solid #f5f0e8;
+  }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: var(--border);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    letter-spacing: 0.05em;
+    color: var(--yellow);
+    line-height: 1;
+  }
+
+  header p {
+    font-size: 0.75rem;
+    color: #888;
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .stats {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: right;
+    border-right: 2px solid #333;
+    padding-right: 1.5rem;
+  }
+  .stat:last-child { border-right: none; padding-right: 0; }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--yellow);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: #666;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .buy-bar {
+    background: var(--yellow);
+    color: var(--black);
+    text-align: center;
+    padding: 0.75rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border: none;
+    width: 100%;
+    transition: background 0.15s;
+  }
+  .buy-bar:hover { background: #ffd700; }
+
+  .canvas-wrap {
+    overflow: auto;
+    background: #111;
+    border-bottom: var(--border);
+    cursor: crosshair;
+  }
+
+  canvas { display: block; }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--black);
+    border: var(--border);
+    padding: 2rem;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--yellow);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+  }
+
+  .modal .sub {
+    font-size: 0.7rem;
+    color: #666;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .field { margin-bottom: 1rem; }
+  .field label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    background: #111;
+    border: 1px solid #333;
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--yellow); }
+
+  .size-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+
+  .size-opt {
+    border: 1px solid #333;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: #888;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .size-opt:hover { border-color: #666; color: var(--white); }
+  .size-opt.sel {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    background: rgba(245,200,0,0.07);
+  }
+
+  .price-line {
+    background: #111;
+    border: 1px solid #222;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+  .price-line span { font-size: 0.7rem; color: #666; letter-spacing: 0.1em; text-transform: uppercase; }
+  .price-line strong { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--yellow); }
+
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button {
+    flex: 1;
+    padding: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+    border: none;
+    letter-spacing: 0.05em;
+    transition: opacity 0.15s;
+  }
+  #cancel-btn { background: #222; color: #888; }
+  #cancel-btn:hover { color: var(--white); }
+  #confirm-btn { background: var(--yellow); color: var(--black); font-weight: 700; }
+  #confirm-btn:hover { background: #ffd700; }
+
+  /* Toast */
+  #toast {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--yellow);
+    color: var(--black);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 12px 24px;
+    z-index: 200;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+  }
+
+  footer {
+    border-top: var(--border);
+    padding: 1rem 2rem;
+    font-size: 0.65rem;
+    color: #444;
+    text-align: center;
+    letter-spacing: 0.08em;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 1rem; }
+    .stats { gap: 1rem; }
+    .modal { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>The Million Dollar Homepage</h1>
+    <p>1,000,000 pixels &middot; $1 per pixel &middot; your ad, forever</p>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num" id="sold-px">0</div>
+      <div class="stat-label">pixels sold</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="earned">$0</div>
+      <div class="stat-label">earned</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="avail-px">1,000,000</div>
+      <div class="stat-label">available</div>
+    </div>
+  </div>
+</header>
+
+<button class="buy-bar" onclick="openModal()">&#9654; Buy Pixels &mdash; $1 Each &mdash; Click to Advertise</button>
+
+<div class="canvas-wrap">
+  <canvas id="pixel-canvas" width="1000" height="1000"></canvas>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <h2>Reserve Your Pixels</h2>
+    <p class="sub">Minimum purchase: 10&times;10 (100px = $100). Pick your block size below.</p>
+
+    <div class="field">
+      <label>Your name / brand</label>
+      <input id="inp-name" type="text" placeholder="e.g. Acme Corp" />
+    </div>
+    <div class="field">
+      <label>Website URL</label>
+      <input id="inp-url" type="text" placeholder="https://yoursite.com" />
+    </div>
+    <div class="field">
+      <label>Block size</label>
+    </div>
+
+    <div class="size-grid" id="size-grid"></div>
+
+    <div class="price-line">
+      <span>Total cost</span>
+      <strong id="price-out">$100</strong>
+    </div>
+
+    <div class="modal-btns">
+      <button id="cancel-btn" onclick="closeModal()">Cancel</button>
+      <button id="confirm-btn" onclick="confirmPurchase()">Confirm Purchase &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<footer>
+  &copy; 2025 The Million Dollar Homepage &mdash; Inspired by Alex Tew's original (2005)
+</footer>
+
+<script>
+const canvas = document.getElementById('pixel-canvas');
+const ctx = canvas.getContext('2d');
+const W = 1000, H = 1000;
+const ads = [];
+let soldPixels = 0;
+
+const COLORS = [
+  '#e63c2f','#1a5cff','#f5c800','#00c896','#ff6b35',
+  '#9b59b6','#e91e8c','#00bcd4','#ff9800','#4caf50'
+];
+
+function drawGrid() {
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x <= W; x += 10) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += 10) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+}
+
+function drawAds() {
+  ads.forEach(ad => {
+    ctx.fillStyle = ad.color;
+    ctx.fillRect(ad.x, ad.y, ad.w, ad.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(ad.x, ad.y, ad.w, ad.h);
+    const fontSize = Math.max(10, Math.min(ad.w, ad.h) * 0.16);
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${fontSize}px "Space Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = ad.name.length > 14 ? ad.name.slice(0,13) + '…' : ad.name;
+    ctx.fillText(label, ad.x + ad.w / 2, ad.y + ad.h / 2);
+  });
+}
+
+function updateStats() {
+  document.getElementById('sold-px').textContent = soldPixels.toLocaleString();
+  document.getElementById('earned').textContent = '$' + soldPixels.toLocaleString();
+  document.getElementById('avail-px').textContent = (1000000 - soldPixels).toLocaleString();
+}
+
+// Sizes
+const sizes = [
+  { label: '10×10', w: 10, h: 10 },
+  { label: '20×20', w: 20, h: 20 },
+  { label: '50×50', w: 50, h: 50 },
+  { label: '100×50', w: 100, h: 50 },
+  { label: '100×100', w: 100, h: 100 },
+  { label: '200×100', w: 200, h: 100 },
+];
+let selSize = 0;
+
+const grid = document.getElementById('size-grid');
+sizes.forEach((s, i) => {
+  const d = document.createElement('div');
+  d.className = 'size-opt' + (i === 0 ? ' sel' : '');
+  d.innerHTML = `${s.label}<br><span style="color:inherit;opacity:0.7">$${(s.w * s.h).toLocaleString()}</span>`;
+  d.onclick = () => {
+    document.querySelectorAll('.size-opt').forEach(x => x.classList.remove('sel'));
+    d.classList.add('sel');
+    selSize = i;
+    document.getElementById('price-out').textContent = '$' + (sizes[i].w * sizes[i].h).toLocaleString();
+  };
+  grid.appendChild(d);
+});
+
+function openModal() {
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+function overlayClick(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+function findFreeSpot(w, h) {
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const x = Math.floor(Math.random() * (W - w) / 10) * 10;
+    const y = Math.floor(Math.random() * (H - h) / 10) * 10;
+    const overlap = ads.some(a => !(x+w<=a.x || x>=a.x+a.w || y+h<=a.y || y>=a.y+a.h));
+    if (!overlap) return { x, y };
+  }
+  return { x: 0, y: 0 };
+}
+
+function confirmPurchase() {
+  const name = document.getElementById('inp-name').value.trim() || 'Advertiser';
+  const s = sizes[selSize];
+  const pos = findFreeSpot(s.w, s.h);
+  const color = COLORS[ads.length % COLORS.length];
+  ads.push({ name, x: pos.x, y: pos.y, w: s.w, h: s.h, color });
+  soldPixels += s.w * s.h;
+  drawGrid();
+  drawAds();
+  updateStats();
+  closeModal();
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-url').value = '';
+  const toast = document.getElementById('toast');
+  toast.textContent = `✓ ${name} claimed ${(s.w * s.h).toLocaleString()} pixels for $${(s.w * s.h).toLocaleString()}!`;
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 3500);
+}
+
+// Seed demo ads
+function seedAds() {
+  const demo = [
+    { name: 'TechCorp', w: 100, h: 100 },
+    { name: 'AdSpace', w: 50, h: 50 },
+    { name: 'BuyNow!', w: 200, h: 100 },
+    { name: 'Gadgets', w: 100, h: 50 },
+    { name: 'CoolBrand', w: 50, h: 50 },
+    { name: 'StartupX', w: 100, h: 100 },
+    { name: 'PixelPro', w: 50, h: 100 },
+  ];
+  demo.forEach(d => {
+    const pos = findFreeSpot(d.w, d.h);
+    const color = COLORS[ads.length % COLORS.length];
+    ads.push({ name: d.name, x: pos.x, y: pos.y, w: d.w, h: d.h, color });
+    soldPixels += d.w * d.h;
+  });
+  drawGrid();
+  drawAds();
+  updateStats();
+}
+
+drawGrid();
+seedAds();
+</script>
+</body>
+</html>
